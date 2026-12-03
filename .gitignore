@@ -19,9 +19,6 @@ application-local.yml
 .project
 .settings/
 
-# Claude Code personal settings
-.claude/settings.local.json
-
 # Frontend (later)
 node_modules/
 dist/

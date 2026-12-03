@@ -2,12 +2,13 @@ package com.ruipatinha.youthfootball;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class YouthFootballApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(YouthFootballApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(YouthFootballApplication.class, args);
+    }
 }

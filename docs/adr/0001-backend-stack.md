@@ -61,5 +61,5 @@ The main question is whether the project's job is to ship fast or to show profes
 1. [x] Remove the Python skeleton (`backend/app`, `requirements.txt`, `ruff.toml`, `.venv`, the ruff hook).
 2. [x] Generate a Spring Boot project (Maven wrapper, Java 21 LTS or newer): Web, Data JPA, Security, Validation, PostgreSQL driver, Flyway, Actuator, springdoc-openapi, Testcontainers.
 3. [x] Add `compose.yaml` with PostgreSQL (and optionally pgAdmin) for a repeatable dev database.
-4. [x] Update CLAUDE.md with the Java package layout and coding rules.
+4. [x] Document the Java package layout and coding rules.
 5. [ ] Phase 1 of the roadmap: database connection, Flyway baseline, JWT login.

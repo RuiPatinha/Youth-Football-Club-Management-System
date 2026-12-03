@@ -2,6 +2,11 @@ spring:
   application:
     name: youth-football
 
+  # There is deliberately NO default profile. Development settings (application-dev.yml) load
+  # only when the "dev" profile is switched on explicitly: "./mvnw spring-boot:run" does that
+  # (see pom.xml), and so do the tests. Anywhere else the app needs JWT_SECRET and refuses to
+  # start without it, so the public dev secret and demo admin can never reach a real server.
+
   # The database connection comes from compose.yaml (Spring Boot Docker Compose support).
   # To use another database, set SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME
   # and SPRING_DATASOURCE_PASSWORD.
@@ -14,6 +19,14 @@ spring:
 
   flyway:
     locations: classpath:db/migration
+
+app:
+  security:
+    jwt:
+      # Base64-encoded key of at least 256 bits. Outside dev it must come from JWT_SECRET.
+      secret: ${JWT_SECRET:}
+      issuer: youth-football-api
+      expiration: 1h
 
 management:
   endpoints:

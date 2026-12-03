@@ -1,0 +1,12 @@
+# Development settings only. These values are fictional and must never be used in production.
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:BNG2l6qC1k84rt5EE9q9glKxOhNiF6mh9Zc0/dvB9pBiKZhZGhuOyjqBNVFRMtW5}
+
+  # Demo data created at startup by DevDataSeeder (only in the dev profile).
+  seed:
+    enabled: true
+    club-name: Demo Football Academy
+    admin-email: admin@demo.local
+    admin-password: ${SEED_ADMIN_PASSWORD:DemoAdmin!2026}

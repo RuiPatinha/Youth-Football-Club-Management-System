@@ -20,7 +20,23 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Spring Boot starts the PostgreSQL container from `backend/compose.yaml` and applies the Flyway migrations. The health check is at http://localhost:8080/actuator/health.
+This runs with the `dev` profile: Spring Boot starts the PostgreSQL container from `backend/compose.yaml`, applies the Flyway migrations and creates a fictional demo club and admin account.
+
+- API documentation (Swagger UI): http://localhost:8080/swagger-ui.html
+- Health check: http://localhost:8080/actuator/health
+- Demo login (development only): `admin@demo.local` / `DemoAdmin!2026`
+
+### Logging in
+
+```powershell
+curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d '{"email":"admin@demo.local","password":"DemoAdmin!2026"}'
+```
+
+Send the returned `accessToken` as `Authorization: Bearer <token>`, for example to `GET /api/auth/me`. In Swagger UI, click **Authorize** and paste the token.
+
+### Outside development
+
+The `dev` profile is never on by default. Without it the app refuses to start unless `JWT_SECRET` is set: a Base64 key of at least 256 bits, for example from `openssl rand -base64 48`. The demo account is created only in `dev`.
 
 Run the tests (they start a real PostgreSQL in Docker):
 
