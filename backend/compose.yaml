@@ -1,0 +1,16 @@
+# Local development database. Spring Boot starts this automatically when you run the app.
+# These credentials are for local development only. Never use them anywhere else.
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=youth_football'
+      - 'POSTGRES_USER=youth'
+      - 'POSTGRES_PASSWORD=youth_dev'
+    ports:
+      - '5433:5432'
+    volumes:
+      - 'youth-football-db:/var/lib/postgresql'
+
+volumes:
+  youth-football-db:
