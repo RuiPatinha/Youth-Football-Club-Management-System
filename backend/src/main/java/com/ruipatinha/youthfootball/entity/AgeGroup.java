@@ -60,6 +60,15 @@ public class AgeGroup {
         updatedAt = Instant.now();
     }
 
+    /**
+     * True if the player is young enough for this age group in the given season:
+     * on the first day of the season the player must be younger than maxAge.
+     * Younger players may always play up.
+     */
+    public boolean allows(Player player, Season season) {
+        return player.ageOn(season.getStartDate()) < maxAge;
+    }
+
     public Long getId() {
         return id;
     }

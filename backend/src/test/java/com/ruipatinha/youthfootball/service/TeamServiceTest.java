@@ -62,7 +62,8 @@ class TeamServiceTest {
 
     @BeforeEach
     void setUp() {
-        teamService = new TeamService(teamRepository, seasonRepository, ageGroupRepository, userRepository);
+        teamService = new TeamService(teamRepository, new TeamAccess(teamRepository),
+                seasonRepository, ageGroupRepository, userRepository);
 
         Club club = new Club("Test Club");
         Season season = new Season(club, "2026/27", LocalDate.of(2026, 8, 1), LocalDate.of(2027, 6, 30));

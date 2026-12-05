@@ -8,51 +8,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.ruipatinha.youthfootball.TestcontainersConfiguration;
 import com.ruipatinha.youthfootball.entity.AppUser;
 import com.ruipatinha.youthfootball.entity.Club;
-import com.ruipatinha.youthfootball.repository.AppUserRepository;
-import com.ruipatinha.youthfootball.repository.ClubRepository;
-import com.ruipatinha.youthfootball.repository.RoleRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.util.UUID;
 
 /** Seasons, age groups and teams over HTTP, including the coach rule and club isolation. */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-@ActiveProfiles("dev")
-class TeamControllerIntegrationTest {
-
-    private static final String PASSWORD = "Correct-Horse-42";
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private ClubRepository clubRepository;
-
-    @Autowired
-    private AppUserRepository userRepository;
-
-    @Autowired
-    private RoleRepository roleRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+class TeamControllerIntegrationTest extends ApiIntegrationTest {
 
     private String adminToken;
     private String coachToken;
@@ -64,8 +28,8 @@ class TeamControllerIntegrationTest {
 
     @BeforeEach
     void createClubsAndUsers() throws Exception {
-        Club club = clubRepository.save(new Club("Club " + UUID.randomUUID()));
-        Club otherClub = clubRepository.save(new Club("Club " + UUID.randomUUID()));
+        Club club = createClub();
+        Club otherClub = createClub();
 
         adminToken = login(createUser(club, "ADMIN"));
         AppUser coach = createUser(club, "COACH");
@@ -189,37 +153,14 @@ class TeamControllerIntegrationTest {
                 .andExpect(jsonPath("$.errors.maxAge").exists());
     }
 
-    // --- helpers ---
-
-    private AppUser createUser(Club club, String role) {
-        String email = role.toLowerCase() + "-" + UUID.randomUUID() + "@test.local";
-        AppUser user = new AppUser(club, email, passwordEncoder.encode(PASSWORD), "Test", role);
-        user.addRole(roleRepository.findByName(role).orElseThrow());
-        return userRepository.save(user);
-    }
-
-    private String login(AppUser user) throws Exception {
-        String body = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + user.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}"))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.accessToken");
-    }
-
-    private ResultActions call(MockHttpServletRequestBuilder request, String token) throws Exception {
-        return mockMvc.perform(request
-                .contentType(MediaType.APPLICATION_JSON)
-                .header("Authorization", "Bearer " + token));
-    }
+    // --- helpers (everything is created by the club admin) ---
 
     private Long createSeason(String name) throws Exception {
-        return createdId(call(post("/api/seasons").content(seasonJson(name, "2026-08-01", "2027-06-30")), adminToken));
+        return createSeason(adminToken, name);
     }
 
     private Long createAgeGroup(String name, int maxAge) throws Exception {
-        String json = "{\"name\":\"" + name + "\",\"maxAge\":" + maxAge + "}";
-        return createdId(call(post("/api/age-groups").content(json), adminToken));
+        return createAgeGroup(adminToken, name, maxAge);
     }
 
     private Long createTeam(String name) throws Exception {
@@ -227,24 +168,10 @@ class TeamControllerIntegrationTest {
     }
 
     private Long createTeam(Long seasonId, Long ageGroupId, String name) throws Exception {
-        return createdId(call(post("/api/teams").content(teamJson(seasonId, ageGroupId, name)), adminToken));
+        return createTeam(adminToken, seasonId, ageGroupId, name);
     }
 
     private ResultActions assignStaff(Long teamId, Long userId, String role) throws Exception {
-        String json = "{\"userId\":" + userId + ",\"role\":\"" + role + "\"}";
-        return call(post("/api/teams/" + teamId + "/staff").content(json), adminToken);
-    }
-
-    private static Long createdId(ResultActions result) throws Exception {
-        String body = result.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
-    }
-
-    private static String seasonJson(String name, String start, String end) {
-        return "{\"name\":\"" + name + "\",\"startDate\":\"" + start + "\",\"endDate\":\"" + end + "\"}";
-    }
-
-    private static String teamJson(Long seasonId, Long ageGroupId, String name) {
-        return "{\"seasonId\":" + seasonId + ",\"ageGroupId\":" + ageGroupId + ",\"name\":\"" + name + "\"}";
+        return assignStaff(adminToken, teamId, userId, role);
     }
 }

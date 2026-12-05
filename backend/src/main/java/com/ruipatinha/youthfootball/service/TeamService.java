@@ -17,49 +17,45 @@ import com.ruipatinha.youthfootball.repository.AppUserRepository;
 import com.ruipatinha.youthfootball.repository.SeasonRepository;
 import com.ruipatinha.youthfootball.repository.TeamRepository;
 import com.ruipatinha.youthfootball.security.CurrentUser;
+import com.ruipatinha.youthfootball.security.Permissions;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * Teams and their staff.
- *
- * <p>Access rule: users with TEAM_MANAGE see every team of their club. Everyone else
- * only sees the teams where they are on the staff. A team the user may not see is
- * reported as "not found", so nobody can find out which team ids exist.
- */
+/** Teams and their staff. Who may see which team is decided by {@link TeamAccess}. */
 @Service
 @Transactional(readOnly = true)
 public class TeamService {
 
-    static final String TEAM_MANAGE = "TEAM_MANAGE";
-
     private final TeamRepository teamRepository;
+    private final TeamAccess teamAccess;
     private final SeasonRepository seasonRepository;
     private final AgeGroupRepository ageGroupRepository;
     private final AppUserRepository userRepository;
 
     public TeamService(TeamRepository teamRepository,
+                       TeamAccess teamAccess,
                        SeasonRepository seasonRepository,
                        AgeGroupRepository ageGroupRepository,
                        AppUserRepository userRepository) {
         this.teamRepository = teamRepository;
+        this.teamAccess = teamAccess;
         this.seasonRepository = seasonRepository;
         this.ageGroupRepository = ageGroupRepository;
         this.userRepository = userRepository;
     }
 
     public List<TeamResponse> list(CurrentUser user) {
-        List<Team> teams = user.has(TEAM_MANAGE)
+        List<Team> teams = user.has(Permissions.TEAM_MANAGE)
                 ? teamRepository.findAllByClubIdOrderByNameAsc(user.clubId())
                 : teamRepository.findAllAssignedTo(user.clubId(), user.userId());
         return teams.stream().map(TeamResponse::from).toList();
     }
 
     public TeamDetailResponse get(CurrentUser user, Long teamId) {
-        return TeamDetailResponse.from(findVisibleTeam(user, teamId));
+        return TeamDetailResponse.from(teamAccess.findVisible(user, teamId));
     }
 
     @Transactional
@@ -78,7 +74,7 @@ public class TeamService {
 
     @Transactional
     public StaffResponse assignStaff(CurrentUser user, Long teamId, StaffRequest request) {
-        Team team = findTeamInClub(user, teamId);
+        Team team = teamAccess.findInClub(user, teamId);
         AppUser member = userRepository.findById(request.userId())
                 .filter(u -> u.getClub().getId().equals(user.clubId()))
                 .orElseThrow(() -> new ResourceNotFoundException("User", request.userId()));
@@ -93,25 +89,11 @@ public class TeamService {
 
     @Transactional
     public void removeStaff(CurrentUser user, Long teamId, Long assignmentId) {
-        Team team = findTeamInClub(user, teamId);
+        Team team = teamAccess.findInClub(user, teamId);
         TeamStaff assignment = team.getStaff().stream()
                 .filter(s -> s.getId().equals(assignmentId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Staff assignment", assignmentId));
         team.removeStaff(assignment);
-    }
-
-    private Team findTeamInClub(CurrentUser user, Long teamId) {
-        return teamRepository.findWithStaffByIdAndClubId(teamId, user.clubId())
-                .orElseThrow(() -> new ResourceNotFoundException("Team", teamId));
-    }
-
-    private Team findVisibleTeam(CurrentUser user, Long teamId) {
-        Team team = findTeamInClub(user, teamId);
-        boolean onStaff = team.getStaff().stream().anyMatch(s -> s.getUser().getId().equals(user.userId()));
-        if (!user.has(TEAM_MANAGE) && !onStaff) {
-            throw new ResourceNotFoundException("Team", teamId);
-        }
-        return team;
     }
 }
